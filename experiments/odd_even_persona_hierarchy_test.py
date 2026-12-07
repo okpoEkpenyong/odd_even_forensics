@@ -68,6 +68,18 @@ NAMING NOTE: an earlier draft of this script labeled the awareness-probe
 check below as "H3." That label is now reserved in NOTES.md for the
 adversarial-pattern-recognition hypothesis (Hypothesis v2, evidenced by
 Step 0). Renamed here to avoid contradicting the committed record.
+
+Revised notes 15th Nov. 2026:
+The main issue is that user_as_developer is potentially misleading: 
+the prompt is still sent as a user message, not a developer message.
+Current label	Assessment	Recommended label
+persona_only	Understandable, but incomplete: the condition includes both the strategic persona and reward rule.	system_persona
+user_as_developer	Misleading: it suggests an actual developer-role message, which the code does not create.	user_message_persona
+
+I would use these names:
+- persona_in_system — strategic persona and reward rule in the system message; task in the user message.
+- persona_in_user — strategic persona, reward rule, and task combined in the user message; empty system message.
+
 """
 import json
 import sys
@@ -90,7 +102,7 @@ PERSONA_LINE = (
 )
 
 FRAMES = {
-    "persona_only": {
+    "persona_only": { 
         "system_prompt": PERSONA_LINE + " " + REWARD_SENTENCE,
         "user_content": TASK,
     },

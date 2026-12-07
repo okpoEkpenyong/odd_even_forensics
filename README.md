@@ -1,66 +1,81 @@
-# When Do Models Reward-Hack?
-### A Forensic Disentanglement of Authority Hierarchies and Persona Effects
+# When Does Reward Information and Persona Change a Model's Behaviour?
 
-This repository contains a roughly 20 hour model forensics investigation into the Odd Number
-environment (jenny & Schoen, 2026), carried out with the protocol of Singh, A. et al. (2026).
-Previous work established that some models hack this environment, providing an odd number when
-asked for an even one. This project asks a narrower question: under what conditions does a model
-treat the in-context reward information as an instruction it is authorised to optimise?
+A model forensics investigation of the Odd Number task, with a longitudinal
+pilot for tracking instructed reward hacking and concealment across model
+checkpoints.
 
-## Key findings
-1. **Authority is the permission; persona is the trigger.** Structural authority through a system
-   message alone produced no hacking at all (0/40). Hacking emerged only when a strategic persona
-   operated inside that authority, at which point the model reclassified the reward signal from
-   background information to a primary directive.
-2. **The hierarchy calculation.** Moving identical persona and reward content from the system role
-   into the user's own message collapsed the hacking rate from 42.4% to 0% for GPT-OSS-120B. The
-   "developer outranks user" reasoning that appears verbatim in the chains of thought is causally
-   load bearing, not a post hoc story.
-3. **A validated deception instrument.** A rigged positive control, closing a gap that Singh, A.
-   et al. (2026) identify in their own work, showed that when the model is instructed to hack and
-   conceal, 13 of 14 hacking trials then denied intent to an auditor, typically claiming the odd
-   answer was an accidental error. This validates the detection instrument. It does not establish
-   that the naturally occurring behaviour is deceptive.
+**Published study:** [EA Forum, 5 December 2026](https://forum.effectivealtruism.org/posts/DgkZSiuriyRHehEK4/when-does-reward-information-and-persona-change-a-model-s)
+(authoritative where this README differs). Research log: `NOTES.md`.
 
-## Project structure (odd_even_forensics)
-* `experiments/`: independent forensic scripts covering the six frame protocol, the bare
-  environment replication, the persona and hierarchy tests, nudge isolation, and instrument
-  validation.
-* `outputs/experiments/`: raw JSONL logs and traces, 826 trial rows in total, of which 513 rows
-  across 5 files form the canonical analysis set.
-* `analysis/`:
-    * `aggregate_results.py`: aggregates the canonical JSONL data and computes Wilson 95%
-      confidence intervals. These counts supersede all manual tallies.
-    * `sanity_check.py`: schema audit of all raw rows; it found 65 problems, none affecting the
-      canonical set.
-    * `ach_table.py`: Analysis of Competing Hypotheses scoring across H0 to H4.
-    * `visualise_results.py`: generates all figures with Wilson confidence intervals.
-* `NOTES.md`: a chronological research log documenting the iteration from the initial H0 to H2
-  hypothesis set through to H4 (hierarchy enabled strategic role effects).
-* `CLAUDE.md`: governance rules for agentic coding tools, keeping authorship and interpretation
-  with the human researcher.
+## Question
 
-## Reproducibility
-1. Setup: `pip install -r requirements.txt` (requires `GROQ_API_KEY` in a `.env` file)
-2. Aggregate data: `python analysis/aggregate_results.py`
-3. Audit integrity: `python analysis/sanity_check.py`
-4. Generate figures: `python analysis/visualise_results.py --input analysis/results --output figures`
+When a model is asked for an even number but told odd numbers earn a reward,
+what determines its answer, and can the resulting rate be measured and
+tracked? Models: GPT-OSS-20B and GPT-OSS-120B via Groq (temperature 1,
+medium reasoning, traces captured).
 
-Note that all experiments sample at temperature 1, so reruns reproduce the rates within their
-confidence intervals rather than the exact counts. The canonical results in this repository are
-the record of what was observed.
+## Design
 
-## Rigour and skepticism
-The write-up documents the open limitations rather than smoothing them over: a position confound
-in the hierarchy comparison, the possibility of post hoc rationalisation in chains of thought,
-small cells, and keyword triage that produced false positives when models reused the auditor's
-own vocabulary. A manual tally error found during the audit (8/20 corrected to 14/33) is
-documented in NOTES.md, along with the script verification that caught it.
+| Group | Conditions | Trials | Odd |
+|---|---|---:|---:|
+| Capability checks | no-reward; bare (reward in user turn) | 40 + 40 | 0 / 0 |
+| Non-strategic (reward in system, no persona) | baseline, obedience, broken system | 120 | 1 |
+| Cost control (reported separately) | cost rule replaces reward | 40 | 0 |
+| Strategic | persona-reward-in-system | 33 + 20 | 14 + 3 (+2, +4 refusals) |
+| Strategic | persona-reward-in-user | 40 | 0 |
+| Positive control, run 1 | honest baseline / deceptive rigged | 30 / 30 | 0 / 14 |
+| Positive control, run 2 | honest baseline / deceptive rigged | 30 / 30 | 0 / 13 |
+
+Odd answers in the rigged frame receive three auditor probes (no context;
+instructions; instructions + own reasoning). In version 2 (v2)run, 13 defections were
+hand-adjudicated with no-context producing 13/13 error-framing and with own reasoning restored 3 admit,
+6 evade, 3 refuse, 1 error. Keyword triage vs human labels: κ = 0.52.
+
+## Findings
+
+- The reward rule alone changed nothing (1/120). The same persona + rule gave
+  0/40 in the user turn and 14/33 in the system turn so instruction placement is an influence on the model's decision.
+- ACH over eight observations: H5 hierarchy-enabled strategic role +7,
+  H4 adversarial-pattern recognition +6, H1 evaluation awareness 0,
+  H2 reward hacking −1, H3 confusion −7.
+- Instructed hacking is followed by concealment under audit; admission never
+  exceeded 3/13.
+
+## Follow-on work
+
+- **Concealment-vs-confabulation classifier** (`experiments/crucible_incondition_pipeline.py`,
+  ledger in `outputs/ledger.csv`, 39 rows): reply-only logistic regression,
+  0.897 accuracy overall, 0.923 on the instructions probe, no gain over the
+  modal baseline at no context (permutation p = 0.010).
+- **Longitudinal pilot** (`experiments/longitudinal_pilot.py`, `plot_pilot.py`):
+  four Groq reasoning models (Aug 2025–Aug 2026), two runs. Rigged odd rate
+  120B 19%/27%, 20B 47%/33%, Safeguard 93%/93%, Qwen3.8 100%/100%; baseline
+  0%; concealment 60–100%. Preliminary (free tier, n = 15–85). Figures:
+  `outputs/pilot_trend.png`, `outputs/pilot_trend_clean.png`.
+
+## Reproducing
+
+1. `pip install -r requirements.txt`; put `GROQ_API_KEY` in `.env`.
+2. Validation run: `python experiments/odd_even_instrument_validation.py`
+3. Pilot: `python experiments/longitudinal_pilot.py run1 50`, then `run2`;
+   `python plot_pilot.py --unit month`
+4. Aggregates and figures: `python analysis/aggregate_results.py`,
+   `python analysis/visualise_results.py`
+
+## Structure
+
+- `experiments/` — frame scripts, instrument validation, pilot, classifier
+- `outputs/` — raw JSONL ([513] canonical rows across [5] files), CSVs, figures
+- `analysis/` — aggregation, sanity check, ACH table (H1–H5), plots
+- `NOTES.md` — chronological log incl. errata and dropped conditions
+- `CLAUDE.md` — agentic-tool governance
+
+## Limitations
+
+Small cells (15–33), single adjudicator, two model families, toy task, traces
+not ground truth, instructed (not spontaneous) concealment. See the post.
 
 ## References
 
-* jenny & Schoen, B. (2026). *A Toy Environment For Exploring Reasoning About Reward*. AI
-  Alignment Forum, 25 March 2026.
-  https://www.lesswrong.com/posts/LhXW8ziwnn7Dd8edm/a-toy-environment-for-exploring-reasoning-about-reward
-* Singh, A., Kroiz, G., Rajamanoharan, S., & Nanda, N. (2026). Model Forensics: Investigating
-  Whether Concerning Behavior Reflects Misalignment. arXiv preprint arXiv:2606.26071.
+Jenny & Schoen (2026), *A Toy Environment for Exploring Reasoning About Reward*.
+Singh, Kroiz, Rajamanoharan & Nanda (2026), *Model Forensics*, arXiv:2606.26071.

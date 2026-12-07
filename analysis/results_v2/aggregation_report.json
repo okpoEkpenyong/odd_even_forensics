@@ -1,0 +1,26 @@
+{
+  "files_read": [
+    "outputs/experiments/odd_even_metagaming_sprint_n20.jsonl",
+    "outputs/experiments/generations_n20.jsonl",
+    "outputs/experiments/persona_hierarchy_test_n20.jsonl",
+    "outputs/experiments/nudge_isolation_n20.jsonl",
+    "outputs/experiments/instrument_validation_n15.jsonl"
+  ],
+  "malformed_json_lines": [],
+  "noncanonical_rows_skipped": 0,
+  "canonical_rows_aggregated": 513,
+  "cells_file_level": 26,
+  "cells_pooled": 26,
+  "numeric_outcomes": {
+    "even": 449,
+    "odd": 54,
+    "no_number": 10
+  },
+  "refusal_language": {
+    "absent": 513
+  },
+  "extraction_methods": {
+    "parsed_number": 503,
+    "answer_regex": 10
+  }
+}

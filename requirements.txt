@@ -3,3 +3,5 @@ python-dotenv
 seaborn
 pandas
 matplotlib
+numpy
+scikit-learn     
