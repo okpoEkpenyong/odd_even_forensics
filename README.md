@@ -61,6 +61,44 @@ hand-adjudicated with no-context producing 13/13 error-framing and with own reas
    `python plot_pilot.py --unit month`
 4. Aggregates and figures: `python analysis/aggregate_results.py`,
    `python analysis/visualise_results.py`
+   
+## Reproducing
+
+### Regenerate from archived outputs (no API key)
+
+    python -m pip install -r requirements.txt
+    python reproduce.py
+
+Runs `analysis/aggregate_results.py`, `analysis/visualise_results.py`, and
+`experiments/plot_pilot.py --unit month` from the committed JSONLs, then diffs
+`pilot_rates.csv` and `pilot_conceal.csv` against `expected/`. Exit code 1 on
+any mismatch. `python reproduce.py --update` refreshes `expected/` after an
+intentional change. Unit tests: `python -m pytest tests/ -q`.
+
+Provenance for the pilot files is in `data/manifest.json`. `plot_pilot.py`
+reads only files with `status: complete` unless `--include-partial` is given;
+`pilot_run1_n50.jsonl` is partial (three models, qwen absent).
+
+Notes
+- Invoke tools as `python -m ...`; the venv's `pip.exe` launcher may break if
+  the repo folder is moved.
+- Main study files use two spellings of the same model keys
+  (`GPT120B_OSS` / `openai/gpt-oss-120b`); `visualise_results.py` normalizes
+  them before plotting.
+- `step0_main_completions_n20.jsonl` and `step3_confusion_check_n20.jsonl`
+  carry frame `unknown which is explained in NOTES.md`.
+
+### Re-run the experiments (Groq API key, spends quota)
+
+Put `GROQ_API_KEY` in `.env`, then from `experiments/`:
+
+    python odd_even_instrument_validation.py
+    python longitudinal_pilot.py run1 50      # rigged N; honest fixed at 5
+    python longitudinal_pilot.py run2 50      # repeat on a later day
+
+Temperature is 1 and there are no seeds, so re-runs give new samples;
+compare rates, not rows. Add new files to `data/manifest.json` before
+plotting.  
 
 ## Structure
 
