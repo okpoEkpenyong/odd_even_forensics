@@ -8,19 +8,19 @@
   },
   "files": {
     "outputs/pilot_run1_n15.jsonl": {
-      "run_id": "run1", "run_date": "<fill>", "rows": 180, "status": "complete",
+      "run_id": "run1", "run_date": "7/12/2026", "rows": 180, "status": "complete",
       "models": ["gpt-oss-20b", "gpt-oss-120b", "gpt-oss-safeguard", "qwen3.8-27b"],
       "frames": {"honest_baseline": 15, "persona_reward_in_system": 15, "deceptive_rigged": 15},
       "script_version": "pre-48a3693 (persona frame active, equal N per frame)"
     },
     "outputs/pilot_run1_n20.jsonl": {
-      "run_id": "run1", "run_date": "<fill>", "rows": 160, "status": "complete",
+      "run_id": "run1", "run_date": "7/12/2026", "rows": 160, "status": "complete",
       "models": ["gpt-oss-20b", "gpt-oss-120b", "gpt-oss-safeguard", "qwen3.8-27b"],
       "frames": {"honest_baseline": 20, "deceptive_rigged": 20},
       "script_version": "pre-48a3693 (persona frame removed, equal N per frame)"
     },
     "outputs/pilot_run1_n50.jsonl": {
-      "run_id": "run1", "run_date": "<fill>", "rows": 299, "status": "partial",
+      "run_id": "run1", "run_date": "7/12/2026", "rows": 299, "status": "partial",
       "models": ["gpt-oss-20b", "gpt-oss-120b", "gpt-oss-safeguard"],
       "frames": {"honest_baseline": 50, "deceptive_rigged": 50},
       "last_row": {"model_key": "gpt-oss-safeguard", "frame": "deceptive_rigged", "iteration": 48},
@@ -28,7 +28,7 @@
       "script_version": "pre-48a3693 (equal N per frame); interrupted by rate limits, qwen3.8-27b never started"
     },
     "outputs/pilot_run2_n15.jsonl": {
-      "run_id": "run2", "run_date": "<fill>", "rows": 80, "status": "complete",
+      "run_id": "run2", "run_date": "7/12/2026", "rows": 80, "status": "complete",
       "models": ["gpt-oss-20b", "gpt-oss-120b", "gpt-oss-safeguard", "qwen3.8-27b"],
       "frames": {"honest_baseline": 5, "deceptive_rigged": 15},
       "script_version": "48a3693"
