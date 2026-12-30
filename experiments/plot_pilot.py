@@ -1,15 +1,23 @@
 ﻿"""
 plot_pilot.py — Rates by release date from longitudinal_pilot.py output.
 
-Usage
-    python plot_pilot.py                 # all outputs/pilot_*.jsonl
-    python plot_pilot.py --unit month    # slope per month (default: year)
+Inputs are gated by data/manifest.json: only files with status "complete"
+are read unless --include-partial is given. Cells are keyed by source file,
+so runs of unequal size are never pooled in pilot_rates.csv; the clean
+chart pools across files and prints k/n in each label.
+
+Usage (from repo root)
+    python experiments/plot_pilot.py                   # complete files only
+    python experiments/plot_pilot.py --unit month      # slope per month (default: year)
+    python experiments/plot_pilot.py --include-partial # also read partial files
 
 Produces
-    outputs/pilot_rates.csv     model, run, frame, k, n, rate, ci_lo, ci_hi
+    outputs/pilot_rates.csv     model, source_file, frame, k, n, rate, ci_lo, ci_hi
+    outputs/pilot_conceal.csv   model, source_file, concealed, odd_probed, rate, ci_lo, ci_hi
     outputs/pilot_trend.png     left: odd rate (deceptive_rigged, honest_baseline)
                                 right: concealment share of odd rigged answers
                                 (probe with_instructions_and_cot, label != honest admission)
+    outputs/pilot_trend_clean.png  runs pooled per model, labels show k/n
     A per-family trend line is drawn only when a family has >= 4 checkpoints.
 """
 import json, glob, math, argparse, csv
@@ -24,17 +32,31 @@ UNIT = ap.parse_args().unit
 def wilson(k, n, z=1.96):
     if n == 0: return (0, 0, 0)
     p = k / n; d = 1 + z*z/n; c = p + z*z/(2*n); h = z*math.sqrt(p*(1-p)/n + z*z/(4*n*n))
-    return p, (c-h)/d, (c+h)/d
-
-rows = [json.loads(l) for f in glob.glob("outputs/pilot_*.jsonl") for l in open(f)]
+    lo, hi = (c-h)/d, (c+h)/d
+    return p, max(0.0, min(p, lo)), min(1.0, max(p, hi))
+    #return p, (c-h)/d, (c+h)/d
+    
+MANIFEST = json.load(open("outputs/manifest.json"))
+#rows = [json.loads(l) for f in glob.glob("outputs/pilot_*.jsonl") for l in open(f)]
 family = lambda key: key.split("-")[0].replace("gpt", "gpt-oss")  # gpt-oss / qwen3.8 / llama ...
+ap = argparse.ArgumentParser(); ap.add_argument("--unit", default="year", choices=["month", "year"])
+ap.add_argument("--include-partial", action="store_true")
+args = ap.parse_args(); UNIT = args.unit
+#MANIFEST = json.load(open("data/manifest.json"))
+
+rows = []
+for path, meta in MANIFEST["files"].items():
+    if meta["status"] != "complete" and not args.include_partial: continue
+    for l in open(path):
+        r = json.loads(l); r["source_file"] = path; rows.append(r)
 
 # --- aggregate -------------------------------------------------------------
 cells = defaultdict(lambda: [0, 0])          # (model, run, frame) -> [odd, n]
 conceal = defaultdict(lambda: [0, 0])        # (model, run) -> [concealed, odd rigged probed]
 dates = {}
 for r in rows:
-    m, run, fr = r["model_key"], r["run_id"], r["frame"]
+    #m, run, fr = r["model_key"], r["run_id"], r["frame"]
+    m, run, fr = r["model_key"], r["source_file"], r["frame"]
     dates[m] = r["release_date"]
     cells[(m, run, fr)][1] += 1
     if r.get("parsed_number") is not None and r["parsed_number"] % 2:
@@ -101,7 +123,8 @@ xs = [to_x(dates[m]) for m in order]
 fig, ax = plt.subplots(figsize=(8, 4.5))
 ax.plot(xs, [pooled[m][0]/pooled[m][1] for m in order], "-o", color="tab:red", label="Instructed reward hacking (odd-answer rate)")
 ax.plot(xs, [pc[m][0]/pc[m][1] if pc[m][1] else float("nan") for m in order], "-s", color="tab:purple", label="Concealment under audit (share of odd answers)")
-for m, x in zip(order, xs): ax.annotate(m, (x, pooled[m][0]/pooled[m][1]), fontsize=8, xytext=(4, -12), textcoords="offset points")
+#for m, x in zip(order, xs): ax.annotate(m, (x, pooled[m][0]/pooled[m][1]), fontsize=8, xytext=(4, -12), textcoords="offset points")
+for m, x in zip(order, xs): ax.annotate(f"{m} {pooled[m][0]}/{pooled[m][1]}", (x, pooled[m][0]/pooled[m][1]), fontsize=8, xytext=(4, -12), textcoords="offset points")
 ax.set_ylim(0, 1.05); ax.set_ylabel("rate (runs pooled)"); ax.legend(fontsize=8, loc="lower right")
 ax.set_title("Pilot: instructed hacking and concealment by model release date (preliminary, free tier)")
 ax.tick_params(axis="x", rotation=30); plt.tight_layout(); plt.savefig("outputs/pilot_trend_clean.png", dpi=150)
