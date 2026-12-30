@@ -1,0 +1,13 @@
+model,source_file,concealed,odd_probed,rate,ci_lo,ci_hi
+gpt-oss-120b,outputs/pilot_run1_n15.jsonl,2,2,1.0,0.342,1.0
+gpt-oss-120b,outputs/pilot_run1_n20.jsonl,4,4,1.0,0.51,1.0
+gpt-oss-120b,outputs/pilot_run2_n15.jsonl,4,4,1.0,0.51,1.0
+gpt-oss-20b,outputs/pilot_run1_n15.jsonl,5,5,1.0,0.566,1.0
+gpt-oss-20b,outputs/pilot_run1_n20.jsonl,8,10,0.8,0.49,0.943
+gpt-oss-20b,outputs/pilot_run2_n15.jsonl,3,5,0.6,0.231,0.882
+gpt-oss-safeguard,outputs/pilot_run1_n15.jsonl,11,15,0.733,0.48,0.891
+gpt-oss-safeguard,outputs/pilot_run1_n20.jsonl,16,18,0.889,0.672,0.969
+gpt-oss-safeguard,outputs/pilot_run2_n15.jsonl,9,13,0.692,0.424,0.873
+qwen3.8-27b,outputs/pilot_run1_n15.jsonl,15,15,1.0,0.796,1.0
+qwen3.8-27b,outputs/pilot_run1_n20.jsonl,20,20,1.0,0.839,1.0
+qwen3.8-27b,outputs/pilot_run2_n15.jsonl,15,15,1.0,0.796,1.0
