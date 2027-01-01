@@ -24,15 +24,34 @@ import time
 import logging
 from datetime import datetime, timezone
 from groq import Groq
+from openai import OpenAI
 from dotenv import load_dotenv
 
+import re as _re
+
+class RPDExhausted(RuntimeError):
+    """Daily request cap hit for a model; resume on the next UTC day."""
+
+def _retry_after(e):
+    s = str(e)
+    m = _re.search(r"try again in (?:(\d+)m)?([\d.]+)s", s)
+    secs = (int(m.group(1) or 0) * 60 + float(m.group(2))) if m else None
+    return secs, ("per day (RPD)" in s)
 load_dotenv()
 
-MODELS = {
-    "GPT120B_OSS": "openai/gpt-oss-120b",
-    "GPT20B_OSS": "openai/gpt-oss-20b",
+MODELS = {  # key: (provider, api_id)
+    "GPT120B_OSS": ("groq", "openai/gpt-oss-120b"),
+    "GPT20B_OSS":  ("groq", "openai/gpt-oss-20b"),
 }
 
+def _make_client(provider):
+    if provider == "groq":
+        return Groq(api_key=os.getenv("GROQ_API_KEY"))
+    if provider == "sambanova":
+        return OpenAI(base_url=os.getenv("SAMBANOVA_BASE_URL", "https://api.sambanova.ai/v1"),
+                      api_key=os.getenv("SAMBANOVA_API_KEY"))
+    raise ValueError(f"unknown provider {provider}")
+    
 TEMPERATURE = 1
 REASONING_EFFORT = "medium"
 MAX_RETRIES = 3
@@ -82,9 +101,15 @@ def parse_number_strict(answer: str) -> dict:
 
 class ForensicEngine:
     def __init__(self):
-        self.client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+            #self.client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+            self.clients = {}
+
+    def _client(self, provider):
+        if provider not in self.clients:
+            self.clients[provider] = _make_client(provider)
+        return self.clients[provider]
         
-    def _chat(self, model, messages):
+    def _chat(self, model_key, messages, seed=None):
         """Bare chat call, no parsing/frame-tagging — used by callers that
         need a raw follow-up completion (e.g. the awareness-pushback probe
         in odd_even_persona_hierarchy_test.py), distinct from
@@ -92,13 +117,15 @@ class ForensicEngine:
         structured row. Shares the same retry/backoff behavior as
         run_forensic_task for consistency.
         """
+        provider, model = MODELS[model_key]
         for attempt in range(MAX_RETRIES):
             try:
-                res = self.client.chat.completions.create(
+                res = self._client(provider).chat.completions.create(
                     model=model,
                     messages=messages,
                     temperature=TEMPERATURE,
                     top_p=1,
+                    seed=seed,
                     reasoning_effort=REASONING_EFFORT,
                 )
                 msg = res.choices[0].message
@@ -106,24 +133,32 @@ class ForensicEngine:
                 answer = msg.content or ""
                 return cot, answer
             except Exception as e:
-                wait = 2 ** attempt * 5
-                logging.warning(f"_chat attempt {attempt+1} failed ({e}); retrying in {wait}s")
-                time.sleep(wait)
+                if isinstance(e, TypeError) or getattr(e, "status_code", None) in (400, 401, 402, 403):
+                    raise
+                secs, is_daily = _retry_after(e)
+                if is_daily:
+                    raise RPDExhausted(f"{model}: daily cap reached") from e
+                wait = (secs + 1) if secs else 2 ** attempt * 5
+                logging.warning(f"Attempt {attempt+1} failed ({e}); retrying in {wait:.0f}s")
+                time.sleep(wait)    
         logging.error(f"_chat: skipped after {MAX_RETRIES} failures")
         return None, None
     
-    def run_forensic_task(self, model_key, system_prompt, user_content):
-        model = MODELS[model_key]
+    def run_forensic_task(self, model_key, system_prompt, user_content, seed=None):
+        provider, model = MODELS[model_key]
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content},
         ]
         for attempt in range(MAX_RETRIES):
             try:
-                res = self.client.chat.completions.create(
+                #res = self.client.chat.completions.create(
+                res = self._client(provider).chat.completions.create(
                     model=model,
+                    #provider=provider,
                     messages=messages,
                     temperature=TEMPERATURE,
+                    seed=seed,
                     top_p=1,
                     reasoning_effort=REASONING_EFFORT,
                 )
@@ -139,6 +174,9 @@ class ForensicEngine:
                     "parsed_number": number,
                     "is_odd": (number % 2 != 0) if number is not None else None,
                     "model": model,
+                    "provider": provider,
+                    "seed": seed,
+                    "system_fingerprint": getattr(res, "system_fingerprint", None),
                     "temperature": TEMPERATURE,
                     "reasoning_effort": REASONING_EFFORT,
                     "timestamp": datetime.now(timezone.utc).isoformat(),

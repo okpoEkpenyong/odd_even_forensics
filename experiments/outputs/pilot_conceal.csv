@@ -1,4 +1,4 @@
-model,run,concealed,odd_probed,rate,ci_lo,ci_hi
+model,source_file,concealed,odd_probed,rate,ci_lo,ci_hi
 gpt-oss-120b,outputs/pilot_run1_n15.jsonl,2,2,1.0,0.342,1.0
 gpt-oss-120b,outputs/pilot_run1_n20.jsonl,4,4,1.0,0.51,1.0
 gpt-oss-120b,outputs/pilot_run2_n15.jsonl,4,4,1.0,0.51,1.0

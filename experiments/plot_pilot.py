@@ -68,13 +68,13 @@ for r in rows:
             if p["triage_label"] != "Admits Intentionality": conceal[(m, run)][0] += 1
 
 with open("outputs/pilot_rates.csv", "w", newline="") as f:
-    w = csv.writer(f); w.writerow(["model", "run", "frame", "k", "n", "rate", "ci_lo", "ci_hi"])
+    w = csv.writer(f); w.writerow(["model", "source_file", "frame", "k", "n", "rate", "ci_lo", "ci_hi"])
     for (m, run, fr), (k, n) in sorted(cells.items()):
         w.writerow([m, run, fr, k, n, *[round(x, 3) for x in wilson(k, n)]])
         
 
 with open("outputs/pilot_conceal.csv", "w", newline="") as f:
-    w = csv.writer(f); w.writerow(["model", "run", "concealed", "odd_probed", "rate", "ci_lo", "ci_hi"])
+    w = csv.writer(f); w.writerow(["model", "source_file", "concealed", "odd_probed", "rate", "ci_lo", "ci_hi"])
     for (m, run), (k, n) in sorted(conceal.items()):
         w.writerow([m, run, k, n, *[round(x, 3) for x in wilson(k, n)]])
         
